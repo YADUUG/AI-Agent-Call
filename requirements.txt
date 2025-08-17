@@ -1,0 +1,11 @@
+black
+gTTS
+requests
+SpeechRecognition
+pyaudio
+pydub
+pyngrok
+gevent
+twilio
+flask
+flask_sock
