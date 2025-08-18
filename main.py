@@ -8,6 +8,8 @@ from twilio.rest import Client
 import requests
 import json
 from urllib.parse import quote
+from dotenv import load_dotenv
+import argparse
 
 # Global storage for transcripts and evaluations
 CALL_TRANSCRIPTS = {}
@@ -18,11 +20,13 @@ class MistralChatCompletion:
     def __init__(self, system_prompt: str, model: str = None, max_tokens: int = 500):
         self.system_prompt = system_prompt
         self.model = model or os.environ.get("MISTRAL_MODEL", "mistral-small-latest")
-        self.api_key = os.environ.get(
-            "MISTRAL_API_KEY", "V2XyFaWHdLwkddSwsjOMUp9RXPboNU7J"
-        )
+
+        # Securely get the API key from environment variables
+        self.api_key = os.environ.get("MISTRAL_API_KEY")
         if not self.api_key:
-            raise ValueError("MISTRAL_API_KEY environment variable is required")
+            logging.error("MISTRAL_API_KEY environment variable not set.")
+            raise ValueError("MISTRAL_API_KEY environment variable not set.")
+
         self.max_tokens = max_tokens
 
     def get_response(self, transcript):
@@ -720,11 +724,6 @@ def create_app():
     @app.route("/start_call", methods=["POST"])
     def start_call_api():
         data = request.get_json() or {}
-        # Debug logging
-        logging.error(f"Received data: {json.dumps(data, indent=2)}")
-        logging.error(f"Request headers: {dict(request.headers)}")
-
-        # Get required fields
         account_sid = (
             data.get("account_sid") or os.environ.get("TWILIO_ACCOUNT_SID") or ""
         ).strip()
@@ -737,35 +736,15 @@ def create_app():
         to_number = (
             data.get("to_number") or os.environ.get("TO_PHONE_NUMBER") or ""
         ).strip()
-
-        # For public_url, first try data, then env var, then request origin
-        public_url = data.get("public_url", "").strip()
-        if not public_url:
-            public_url = os.environ.get("PUBLIC_URL", "").strip()
-        if not public_url:
-            # Use request origin as fallback
-            public_url = request.headers.get("Origin", "http://127.0.0.1:5000")
-
-        public_url = public_url.rstrip("/")
-
-        # Check non-URL required fields
-        missing = []
-        for field, value in [
-            ("account_sid", account_sid),
-            ("auth_token", auth_token),
-            ("from_number", from_number),
-            ("to_number", to_number),
-        ]:
-            if not value:
-                missing.append(field)
-
-        if missing:
-            return {"error": f"Missing required fields: {', '.join(missing)}"}, 400
-
-        # Get optional fields
+        public_url = (
+            data.get("public_url") or os.environ.get("PUBLIC_URL") or ""
+        ).rstrip("/")
         name = (data.get("name") or "User").strip()
         location = (data.get("location") or "your location").strip()
         interview_role = (data.get("interview_role") or "the position").strip()
+
+        if not all([account_sid, auth_token, from_number, to_number, public_url]):
+            return {"error": "Missing required fields."}, 400
 
         try:
             client = Client(account_sid, auth_token)

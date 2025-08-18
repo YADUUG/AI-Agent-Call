@@ -2,3 +2,5 @@
 .venv
 .vsccode
 __pycache__
+.vscode/
+.idea/
