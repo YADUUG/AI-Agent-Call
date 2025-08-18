@@ -515,6 +515,11 @@
                             placeholder="e.g., Software Engineer, Product Manager">
                     </div>
 
+                    <div class="form-group" style="display: none;">
+                        <label for="public_url">Public URL</label>
+                        <input type="text" id="public_url" name="public_url">
+                    </div>
+
                     <button type="submit" id="submitBtn" class="btn">
                         <i class="fas fa-play"></i> Start Interview Call
                     </button>
@@ -557,6 +562,25 @@
     </div>
 
     <script>
+        // Detect and set ngrok URL
+        function detectNgrokUrl() {
+            // First try the current origin
+            const origin = window.location.origin;
+            if (origin.includes('ngrok')) {
+                return origin;
+            }
+            // If not found, check for any ngrok URL in the page
+            const ngrokMatch = window.location.href.match(/(https?:\/\/[^/]*\.ngrok\.io)/);
+            return ngrokMatch ? ngrokMatch[1] : window.location.origin;
+        }
+
+        // Set the public_url field when page loads
+        document.addEventListener('DOMContentLoaded', function () {
+            const ngrokUrl = detectNgrokUrl();
+            document.getElementById('public_url').value = ngrokUrl;
+            console.log('Detected public URL:', ngrokUrl);
+        });
+
         // DOM Elements
         const form = document.getElementById('twilioForm');
         const resultDiv = document.getElementById('result');
@@ -805,6 +829,11 @@
         // Form Submission
         form.addEventListener('submit', async function (e) {
             e.preventDefault();
+            // Get ngrok URL from current location
+            const currentUrl = window.location.href;
+            const ngrokUrl = currentUrl.split('/').slice(0, 3).join('/');
+            console.log('Using ngrok URL:', ngrokUrl);  // Debug log
+
             const data = {
                 account_sid: form.account_sid.value.trim(),
                 auth_token: form.auth_token.value.trim(),
@@ -812,7 +841,8 @@
                 to_number: form.to_number.value.trim(),
                 name: form.name.value.trim(),
                 location: form.location.value.trim(),
-                interview_role: form.interview_role.value.trim()
+                interview_role: form.interview_role.value.trim(),
+                public_url: form.public_url.value.trim()
             };
 
             if (!validatePhone(data.from_number) || !validatePhone(data.to_number)) {
